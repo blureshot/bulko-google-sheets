@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <style>
+      :root { color-scheme: light; font-family: Arial, sans-serif; color: #17152b; }
+      body { margin: 0; padding: 16px; background: #f7f7fb; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 14px; margin: 0 0 12px; }
+      p { font-size: 12px; line-height: 1.5; color: #5d5a70; }
+      .card { background: white; border: 1px solid #e6e4ef; border-radius: 12px; padding: 14px; margin: 12px 0; }
+      label { display: block; font-size: 11px; font-weight: 700; margin: 10px 0 4px; }
+      input, textarea, select { box-sizing: border-box; width: 100%; border: 1px solid #d8d5e5; border-radius: 8px; padding: 8px; font: inherit; }
+      textarea { min-height: 90px; resize: vertical; }
+      button { width: 100%; margin-top: 10px; border: 0; border-radius: 8px; padding: 9px; background: #6857f5; color: white; font-weight: 700; cursor: pointer; }
+      button.secondary { background: #eeecff; color: #4f3ee0; }
+      button.danger { background: #9f2d38; }
+      .row { display: flex; gap: 8px; }
+      .row > * { flex: 1; }
+      .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+      .check input { width: auto; margin-top: 2px; }
+      #status { position: sticky; bottom: 0; padding: 9px; border-radius: 8px; background: #17152b; color: white; font-size: 12px; display: none; }
+      .ok { color: #14733b; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <h1>Bulko</h1>
+    <p>Use the selected cells as your recipient source. API keys stay in your private Google user properties.</p>
+
+    <div class="card">
+      <h2>Connection</h2>
+      <div id="connection">Checking…</div>
+      <label for="apiKey">API key</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="bulko_live_…" />
+      <button onclick="connect()">Connect</button>
+      <button class="secondary" onclick="disconnect()">Disconnect</button>
+    </div>
+
+    <div class="card">
+      <h2>Selected recipients</h2>
+      <div id="selection">Select cells with email addresses.</div>
+      <button class="secondary" onclick="preview()">Refresh selection</button>
+    </div>
+
+    <div class="card">
+      <h2>Import subscribers</h2>
+      <label for="listName">New or existing list name</label>
+      <input id="listName" placeholder="Webinar attendees" />
+      <label for="importListId">Or existing list ID</label>
+      <input id="importListId" type="number" min="1" />
+      <button onclick="importSubscribers()">Import selected emails</button>
+    </div>
+
+    <div class="card">
+      <h2>Campaign statistics</h2>
+      <label for="statsId">Campaign ID</label>
+      <input id="statsId" type="number" min="1" />
+      <button class="secondary" onclick="stats()">Get statistics</button>
+      <pre id="statsResult"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Replies</h2>
+      <div class="row">
+        <select id="replyStatus">
+          <option value="">All statuses</option><option>positive</option><option>negative</option>
+          <option>pending</option><option>manual_review</option><option>unmatched</option><option>bounce</option>
+        </select>
+        <input id="replyLimit" type="number" min="1" max="100" value="50" />
+      </div>
+      <button class="secondary" onclick="replies()">Import into “Bulko Replies”</button>
+    </div>
+
+    <div class="card">
+      <h2>Launch campaign</h2>
+      <label for="campaignName">Campaign name</label><input id="campaignName" />
+      <label for="subject">Subject</label><input id="subject" />
+      <label for="body">HTML body</label><textarea id="body" placeholder="<p>Hello…</p>"></textarea>
+      <label for="replyTo">Reply-to (optional)</label><input id="replyTo" type="email" />
+      <label class="check"><input id="permission" type="checkbox" /> These selected recipients may lawfully receive this campaign.</label>
+      <label for="confirmText">Type SEND to confirm</label><input id="confirmText" autocomplete="off" />
+      <button class="danger" onclick="launch()">Launch campaign</button>
+    </div>
+
+    <div id="status"></div>
+    <script>
+      const value = (id) => document.getElementById(id).value;
+      function show(message, error) { const el = document.getElementById('status'); el.style.display = 'block'; el.style.background = error ? '#9f2d38' : '#17152b'; el.textContent = message; }
+      function failure(error) { show(error && error.message ? error.message : String(error), true); }
+      function refreshConnection() { google.script.run.withSuccessHandler((state) => { document.getElementById('connection').innerHTML = state.connected ? `<span class="ok">Connected</span><p>Email credits: ${state.balance.email_credits} · AI credits: ${state.balance.ai_credits}</p>` : 'Not connected'; }).withFailureHandler(failure).getBulkoConnection(); }
+      function connect() { google.script.run.withSuccessHandler(() => { document.getElementById('apiKey').value = ''; show('Connected.'); refreshConnection(); }).withFailureHandler(failure).saveApiKey(value('apiKey')); }
+      function disconnect() { google.script.run.withSuccessHandler(() => { show('Disconnected.'); refreshConnection(); }).withFailureHandler(failure).disconnectBulko(); }
+      function preview() { google.script.run.withSuccessHandler((data) => { document.getElementById('selection').textContent = `${data.count} unique emails. ${data.sample.join(', ')}`; }).withFailureHandler(failure).previewSelection(); }
+      function importSubscribers() { google.script.run.withSuccessHandler((data) => show(`Imported: ${data.list.added}; duplicates: ${data.list.duplicates}; invalid: ${data.list.invalid}.`)).withFailureHandler(failure).importSelectedSubscribers({ listName: value('listName'), listId: value('importListId') }); }
+      function stats() { google.script.run.withSuccessHandler((data) => { document.getElementById('statsResult').textContent = JSON.stringify(data.campaign, null, 2); }).withFailureHandler(failure).getCampaignStats(value('statsId')); }
+      function replies() { google.script.run.withSuccessHandler((data) => show(`Imported ${data.imported} replies into ${data.sheet}.`)).withFailureHandler(failure).importRepliesToSheet({ status: value('replyStatus'), limit: value('replyLimit') }); }
+      function launch() { google.script.run.withSuccessHandler((data) => { show(`Campaign ${data.id} queued for ${data.recipients} recipients.`); document.getElementById('confirmText').value = ''; document.getElementById('permission').checked = false; }).withFailureHandler(failure).launchCampaignFromSelection({ name: value('campaignName'), subject: value('subject'), body: value('body'), replyTo: value('replyTo'), confirmPermission: document.getElementById('permission').checked, confirmText: value('confirmText'), enableTracking: true }); }
+      refreshConnection(); preview();
+    </script>
+  </body>
+</html>
