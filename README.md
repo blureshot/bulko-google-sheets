@@ -1,6 +1,6 @@
 # Bulko for Google Sheets
 
-Import selected email addresses into Bulko, launch permission-based campaigns, inspect campaign statistics, and write classified replies back to a spreadsheet.
+Import selected email addresses into [Bulko](https://bulko.io/en/?utm_source=github&utm_medium=sheets&utm_campaign=bulko_api), launch permission-based campaigns, inspect campaign statistics, and write classified replies back to a spreadsheet.
 
 The integration uses the least-privilege current-spreadsheet scope. Each user's Bulko API key is stored in that user's private Apps Script properties and is never written into cells or shared document properties.
 
@@ -33,7 +33,7 @@ The `.clasp.json` file contains a project identifier and should not be committed
 
 ## Safety
 
-Campaign launch requires both an affirmative permission checkbox and the exact confirmation text `SEND`. Only send to recipients who may lawfully receive the message. Usage is governed by the [Bulko Acceptable Use Policy](https://bulko.io/en/acceptable-use-policy/?utm_source=github&utm_medium=sheets&utm_campaign=bulko_api) and applicable law.
+Campaign launch requires both an affirmative permission checkbox and the exact confirmation text `SEND`. Only send to recipients who may lawfully receive the message. Usage is governed by the [Bulko Acceptable Use Policy](https://bulko.io/en/acceptable-use/?utm_source=github&utm_medium=sheets&utm_campaign=bulko_api) and applicable law.
 
 ## Public Marketplace status
 
